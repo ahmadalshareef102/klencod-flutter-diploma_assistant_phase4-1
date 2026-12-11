@@ -27,6 +27,34 @@ class SettingsScreen extends StatelessWidget {
     await app.setInstituteName(name);
   }
 
+
+  Future<void> _pickInstituteLogo(BuildContext context) async {
+    final app = AppScope.read(context);
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image, allowMultiple: false);
+      final source = result?.files.single.path;
+      if (source == null) return;
+      final dir = await getApplicationDocumentsDirectory();
+      final ext = p.extension(source).isEmpty ? '.png' : p.extension(source);
+      final target = File(p.join(dir.path, 'institute_logo$ext'));
+      await File(source).copy(target.path);
+      await app.setSettingValue('institute_logo_path', target.path);
+      if (context.mounted) showSnack(context, 'تم حفظ شعار المعهد');
+    } catch (e) {
+      if (context.mounted) showSnack(context, 'تعذّر حفظ الشعار: $e');
+    }
+  }
+
+  Future<void> _removeInstituteLogo(BuildContext context) async {
+    final app = AppScope.read(context);
+    final path = app.instituteLogoPath;
+    if (path != null) {
+      try { final file = File(path); if (await file.exists()) await file.delete(); } catch (_) {}
+    }
+    await app.setSettingValue('institute_logo_path', '');
+  }
+
   Future<void> _export(BuildContext context) async {
     final app = AppScope.read(context);
     try {
@@ -89,6 +117,28 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Text(app.instituteName),
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: () => _editInstitute(context),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: app.instituteLogoPath != null &&
+                          app.instituteLogoPath!.isNotEmpty &&
+                          File(app.instituteLogoPath!).existsSync()
+                      ? Image.file(File(app.instituteLogoPath!), width: 42, height: 42, fit: BoxFit.contain)
+                      : const Icon(Icons.image_outlined, color: AppColors.primary),
+                  title: const Text('شعار المعهد'),
+                  subtitle: Text(app.instituteLogoPath == null || app.instituteLogoPath!.isEmpty
+                      ? 'لم تتم إضافة شعار بعد' : 'تم حفظ الشعار على الجهاز'),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (v) => v == 'remove'
+                        ? _removeInstituteLogo(context)
+                        : _pickInstituteLogo(context),
+                    itemBuilder: (_) => <PopupMenuEntry<String>>[
+                      const PopupMenuItem(value: 'change', child: Text('إضافة / تغيير الشعار')),
+                      if (app.instituteLogoPath != null && app.instituteLogoPath!.isNotEmpty)
+                        const PopupMenuItem(value: 'remove', child: Text('حذف الشعار')),
+                    ],
+                  ),
+                  onTap: () => _pickInstituteLogo(context),
                 ),
                 const Divider(height: 1),
                 ListTile(

@@ -105,6 +105,7 @@ pw.Widget _header({
   required String variant,
   required bool showVariant,
   String? tag,
+  Uint8List? logoBytes,
 }) {
   return pw.Container(
     padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -115,6 +116,13 @@ pw.Widget _header({
     ),
     child: pw.Column(
       children: <pw.Widget>[
+        if (logoBytes != null)
+          pw.Container(
+            height: 48,
+            width: 72,
+            alignment: pw.Alignment.center,
+            child: pw.Image(pw.MemoryImage(logoBytes), fit: pw.BoxFit.contain),
+          ),
         _t(institute,
             size: 19, bold: true, color: _brand, align: pw.TextAlign.center),
         pw.SizedBox(height: 2),
@@ -322,6 +330,7 @@ Future<Uint8List> buildExamPdf({
   required String variant,
   required String institute,
   required String courseName,
+  Uint8List? logoBytes,
 }) async {
   final theme = await _theme();
   final vq = buildVariant(exam, variant);
@@ -332,6 +341,7 @@ Future<Uint8List> buildExamPdf({
       title: exam.title,
       variant: variant,
       showVariant: exam.shuffleB,
+      logoBytes: logoBytes,
     ),
     pw.SizedBox(height: 8),
     pw.Row(
@@ -345,13 +355,23 @@ Future<Uint8List> buildExamPdf({
     pw.SizedBox(height: 6),
     pw.Row(
       children: <pw.Widget>[
-        _fillBox('اسم الطالب', flex: 5),
-        _fillBox('رقم الطالب', flex: 2),
-        _fillBox('الدرجة المستحقة', flex: 3, suffix: '/ ${fmtNum(exam.total)}'),
-        _fillBox('توقيع المصحّح', flex: 3),
+        _fillBox('اسم الطالب', flex: 6),
+        _fillBox('الرقم الجامعي / رقم الطالب', flex: 3),
       ],
     ),
-    pw.SizedBox(height: 12),
+    pw.SizedBox(height: 7),
+    pw.Container(
+      width: double.infinity,
+      padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: pw.BoxDecoration(
+        color: _brand,
+        borderRadius: pw.BorderRadius.circular(3),
+      ),
+      child: _t('استعن بالله ثم أجب عن الأسئلة التالية بوضوح، مع توضيح الخطوات والأمثلة حيثما يلزم.',
+          size: 9.5, bold: true, color: PdfColors.white,
+          align: pw.TextAlign.center),
+    ),
+    pw.SizedBox(height: 7),
   ];
 
   var sec = 0;

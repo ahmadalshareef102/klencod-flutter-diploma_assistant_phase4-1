@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
@@ -128,19 +130,19 @@ class _StudentTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         children: <Widget>[
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              gradient: AppColors.gradient,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              '${student.number}',
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w700),
-            ),
+          CircleAvatar(
+            radius: 25,
+            backgroundColor: cs.primaryContainer,
+            backgroundImage: student.photoPath != null &&
+                    File(student.photoPath!).existsSync()
+                ? FileImage(File(student.photoPath!))
+                : null,
+            child: student.photoPath == null ||
+                    !File(student.photoPath!).existsSync()
+                ? Text('${student.number}',
+                    style: TextStyle(color: cs.onPrimaryContainer,
+                        fontWeight: FontWeight.w700))
+                : null,
           ),
           const SizedBox(width: 12),
           Expanded(

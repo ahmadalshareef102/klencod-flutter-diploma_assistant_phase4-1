@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -139,7 +140,13 @@ class _ExamDetailScreenState extends State<ExamDetailScreen> {
   Future<void> _pdf(String variant, {required bool key}) async {
     final e = _exam;
     if (e == null) return;
-    final inst = AppScope.read(context).instituteName;
+    final app = AppScope.read(context);
+    final inst = app.instituteName;
+    final logoPath = app.instituteLogoPath;
+    final logoBytes = logoPath != null && logoPath.isNotEmpty &&
+            await File(logoPath).exists()
+        ? await File(logoPath).readAsBytes()
+        : null;
     Uint8List bytes = Uint8List(0);
     final ok = await _guard(() async {
       bytes = key
@@ -152,7 +159,8 @@ class _ExamDetailScreenState extends State<ExamDetailScreen> {
               exam: e,
               variant: variant,
               institute: inst,
-              courseName: _courseName);
+              courseName: _courseName,
+              logoBytes: logoBytes);
     });
     if (!ok || !mounted) return;
     final name = '${key ? 'key' : 'exam'}_${e.code}_$variant.pdf';

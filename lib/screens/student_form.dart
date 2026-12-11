@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../core/app_state.dart';
 import '../core/models.dart';
@@ -29,6 +34,7 @@ class _StudentFormSheetState extends State<StudentFormSheet> {
   late final TextEditingController _notes;
   String? _error;
   bool _saving = false;
+  String? _photoPath;
 
   @override
   void initState() {
@@ -40,6 +46,7 @@ class _StudentFormSheetState extends State<StudentFormSheet> {
         text: s == null ? '${app.nextStudentNumber}' : '${s.number}');
     _phone = TextEditingController(text: s?.phone ?? '');
     _notes = TextEditingController(text: s?.notes ?? '');
+    _photoPath = s?.photoPath;
   }
 
   @override
@@ -49,6 +56,40 @@ class _StudentFormSheetState extends State<StudentFormSheet> {
     _phone.dispose();
     _notes.dispose();
     super.dispose();
+  }
+
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: source, imageQuality: 82, maxWidth: 1200, maxHeight: 1200);
+      if (picked == null) return;
+      final dir = await getApplicationDocumentsDirectory();
+      final photos = Directory(p.join(dir.path, 'student_photos'));
+      if (!await photos.exists()) await photos.create(recursive: true);
+      final ext = p.extension(picked.path).isEmpty ? '.jpg' : p.extension(picked.path);
+      final target = p.join(photos.path,
+          'student_${widget.student?.id ?? DateTime.now().microsecondsSinceEpoch}$ext');
+      await File(picked.path).copy(target);
+      if (mounted) setState(() => _photoPath = target);
+    } catch (e) {
+      if (mounted) showSnack(context, 'تعذّر اختيار الصورة: $e');
+    }
+  }
+
+  Future<void> _photoMenu() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('اختيار من المعرض'), onTap: () => Navigator.pop(ctx, 'gallery')),
+        ListTile(leading: const Icon(Icons.camera_alt_outlined), title: const Text('التقاط صورة بالكاميرا'), onTap: () => Navigator.pop(ctx, 'camera')),
+        if (_photoPath != null) ListTile(leading: const Icon(Icons.delete_outline, color: Colors.red), title: const Text('حذف الصورة'), onTap: () => Navigator.pop(ctx, 'remove')),
+      ])),
+    );
+    if (choice == 'gallery') await _pickPhoto(ImageSource.gallery);
+    if (choice == 'camera') await _pickPhoto(ImageSource.camera);
+    if (choice == 'remove' && mounted) setState(() => _photoPath = null);
   }
 
   Future<void> _save() async {
@@ -79,6 +120,7 @@ class _StudentFormSheetState extends State<StudentFormSheet> {
         name: name,
         phone: toWesternDigits(_phone.text.trim()),
         notes: _notes.text.trim(),
+        photoPath: _photoPath,
       ));
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -109,6 +151,27 @@ class _StudentFormSheetState extends State<StudentFormSheet> {
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
+              Center(
+                child: Column(children: [
+                  InkWell(
+                    onTap: _photoMenu,
+                    borderRadius: BorderRadius.circular(60),
+                    child: CircleAvatar(
+                      radius: 48,
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      backgroundImage: _photoPath != null && File(_photoPath!).existsSync()
+                          ? FileImage(File(_photoPath!)) : null,
+                      child: _photoPath == null || !File(_photoPath!).existsSync()
+                          ? const Icon(Icons.add_a_photo_outlined, size: 30) : null,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton.icon(onPressed: _photoMenu,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(_photoPath == null ? 'إضافة صورة الطالب' : 'تغيير صورة الطالب')),
+                ]),
+              ),
+              const SizedBox(height: 8),
               TextField(
                 controller: _name,
                 textInputAction: TextInputAction.next,

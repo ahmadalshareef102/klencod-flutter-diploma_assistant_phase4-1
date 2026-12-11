@@ -60,6 +60,7 @@ class AppState extends ChangeNotifier {
   // ---------------- الإعدادات ----------------
 
   String get instituteName => settings['institute'] ?? 'معهد المهارات الذكية';
+  String? get instituteLogoPath => settings['institute_logo_path'];
 
   ThemeMode get themeMode {
     switch (settings['theme']) {

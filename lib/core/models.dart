@@ -30,6 +30,7 @@ class Student {
   final String name;
   final String phone;
   final String notes;
+  final String? photoPath;
 
   const Student({
     this.id,
@@ -38,6 +39,7 @@ class Student {
     required this.name,
     this.phone = '',
     this.notes = '',
+    this.photoPath,
   });
 
   factory Student.fromMap(Map<String, Object?> m) => Student(
@@ -47,6 +49,7 @@ class Student {
         name: m['name'] as String,
         phone: (m['phone'] as String?) ?? '',
         notes: (m['notes'] as String?) ?? '',
+        photoPath: m['photo_path'] as String?,
       );
 
   Map<String, Object?> toMap() => <String, Object?>{
@@ -56,6 +59,7 @@ class Student {
         'name': name,
         'phone': phone,
         'notes': notes,
+        'photo_path': photoPath,
       };
 }
 

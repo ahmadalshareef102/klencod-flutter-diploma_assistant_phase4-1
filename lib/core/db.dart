@@ -30,7 +30,7 @@ class AppDb {
     final dir = await getDatabasesPath();
     return openDatabase(
       p.join(dir, 'diploma_assistant.db'),
-      version: 4,
+      version: 5,
       onConfigure: (d) async {
         await d.execute('PRAGMA foreign_keys = ON');
       },
@@ -48,7 +48,8 @@ class AppDb {
             number INTEGER NOT NULL,
             name TEXT NOT NULL,
             phone TEXT NOT NULL DEFAULT '',
-            notes TEXT NOT NULL DEFAULT ''
+            notes TEXT NOT NULL DEFAULT '',
+            photo_path TEXT
           )''');
         await d.execute(
             'CREATE INDEX idx_students_cohort ON students(cohort_id)');
@@ -93,6 +94,9 @@ class AppDb {
         }
         if (oldV < 4) {
           await _createPhase4(d);
+        }
+        if (oldV < 5) {
+          await d.execute('ALTER TABLE students ADD COLUMN photo_path TEXT');
         }
       },
     );
